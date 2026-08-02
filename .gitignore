@@ -1,0 +1,28 @@
+# ─── 원본 데이터셋 (DACON에서 재다운로드) ───
+LG/pipeline/open/*
+!LG/pipeline/open/meta/
+POI/data/
+TC/data/*
+!TC/data/column_descriptions_korean.csv
+!TC/data/sample_submission.csv
+
+# ─── 전처리/파생 데이터 (코드로 재생성) ───
+LG/pipeline/refine/
+*.npy
+*.pkl
+*.zip
+
+# ─── 이미지 ───
+*.png
+*.jpg
+*.jpeg
+
+# ─── 파이썬 캐시 ───
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# ─── 학습 로그 / 체크포인트 ───
+catboost_info/
+*.tfevents*
+checkpoint
