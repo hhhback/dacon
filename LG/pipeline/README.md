@@ -1,66 +1,36 @@
-# 파이프라인 구조 설명
+# LG 제품 품질 예측 파이프라인
 
-## 만약 모델의 구현을 재현할 경우
-- train.sh 실행
+전처리, 피처 생성, 교차 검증 기반 스태킹과 저장된 모델 추론으로 구성한 대회 코드입니다.
 
-## 학습된 모델이 존재한다면 학습없이 Inference만 할 경우
-- inference.sh
+## 파일과 처리 순서
 
-### 1. Setting Environment
-- python version >= 3.6
+| 경로 | 역할 |
+|---|---|
+| src/preprocess.py | 원본 입력을 학습·추론용 형태로 전처리 |
+| src/feature.py | 피처 처리 클래스 |
+| src/model.py | 교차 검증, 스태킹과 평가 지표 |
+| src/train.py | 모델 학습과 저장 |
+| src/inference.py | 저장된 모델로 예측 생성 |
+| src/utils.py | 데이터 분할·변환 등 공통 처리 |
+| open/meta/ | 피처 설명 |
+| output/ | 기존 제출 CSV |
 
-#### 1-1. Make virtual env
-``` 
-$ python3 -m venv pyenv
-$ source ./pyenv/bin/activate
-``` 
-#### 1-2. Install requirements
-``` 
-$ (pyenv) pip install --upgrade pip
-$ (pyenv) pip install -r requirements.txt 
-``` 
-#### 1-3. Train Run Shell
+## 재현 준비
 
-``` 
-$ (pyenv) sh ./train.sh
-``` 
+당시 requirements.txt에는 lightgbm 3.3.2, xgboost 1.6.1, catboost 1.0.6 등이 지정되어 있습니다. 원본 데이터, 학습 모델과 호환되는 Python 환경을 별도로 준비해야 합니다.
 
-or
+원래 스크립트가 사용하는 경로와 입력 파일을 확인한 뒤 아래 순서로 실행하는 구조입니다.
 
-``` 
-$ (pyenv) python ./src/preprocess.py
-$ (pyenv) python ./src/train.py
-``` 
+    python src/preprocess.py
+    python src/train.py
+    python src/inference.py
 
-#### 1-4. Inference Run Shell
-``` 
-$ (pyenv) sh ./inference.sh
-``` 
+명령은 실제 데이터와 해당 의존성이 준비된 환경을 전제로 합니다. 현재 공개본에서 학습·추론의 재실행을 확인하지 않았습니다.
 
-or
+## 셸 스크립트의 실행 범위
 
-``` 
-$ (pyenv) python ./src/preprocess.py
-$ (pyenv) python ./src/inference.py
-``` 
+train.sh는 pyenv 환경을 활성화하고 기존 model 디렉터리를 삭제한 뒤 재학습합니다. 기존 모델을 보관해야 하는 환경에서는 실행 전에 이 동작을 확인해야 합니다. inference.sh는 전처리와 추론을 실행합니다.
 
-### 2. py file
-```
-feature.py : feature engineering class py
-model.py : model class py
-preprocess.py : preprocess activate code
-train.py : train activate code
-utils.py : utils func py
-inference.py : inference activate code
-```
+## 검증 결과
 
-### 3. requirements.txt
-```
-numpy
-pandas
-tqdm
-scikit-learn
-lightgbm==3.3.2
-xgboost==1.6.1
-catboost==1.0.6
-```
+2026-11-30에 Python 소스 구문과 파일 구성을 확인했습니다. 기존 제출 파일이나 노트북 출력을 현재 재현된 성능·리더보드 순위의 증빙으로 사용하지 않습니다.

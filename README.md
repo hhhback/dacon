@@ -1,54 +1,41 @@
-# DACON
+# DACON 대회 코드 아카이브
 
-DACON 대회 참가 코드 및 제출물 아카이브. 원본 데이터셋은 포함하지 않습니다 (DACON에서 재다운로드).
+제품 품질 예측, 관광지 분류와 테이블 분류 대회의 코드·노트북·제출 파일을 보관합니다.
 
 ## 프로젝트
 
-| 폴더 | 대회 | 내용 |
+| 폴더 | 공개 코드 | 검토할 지점 |
 |---|---|---|
-| `LG/` | LG 제품 품질 예측 | 전처리·학습·추론 파이프라인 (LightGBM/XGBoost/CatBoost) |
-| `POI/` | POI 분류 | PyTorch 파이프라인 (Global Average Pooling 모델) |
-| `TC/` | 테이블 분류 | 베이스라인 및 피처 엔지니어링 노트북 (CatBoost) |
+| LG/pipeline/ | 전처리·피처 생성·학습·추론 | 데이터 흐름과 교차 검증 기반 스태킹 |
+| POI/ | 이미지·텍스트를 사용하는 관광지 분류 | 데이터 로더, 모델과 학습 루프 |
+| TC/ | 테이블 분류 노트북 | 피처 엔지니어링과 모델 비교 |
 
-### LG
-`LG/pipeline/README.md`에 실행 방법이 정리되어 있습니다.
+## 코드 읽기 순서
 
-```
-LG/pipeline/
-├── src/           전처리·피처·모델·학습·추론 코드
-├── train.sh       학습 실행
-├── inference.sh   추론 실행
-├── open/meta/     피처 명세 (원본 데이터의 메타데이터만)
-└── output/        제출물 (clean / noise / final)
-```
+### LG 제품 품질 예측
 
-### POI
-```
-POI/
-├── pipeline/      config, data_loader, model, main
-├── inference.py
-└── submission/    제출물
-```
+1. LG/pipeline/src/preprocess.py — 입력 전처리
+2. LG/pipeline/src/feature.py — 피처 처리
+3. LG/pipeline/src/model.py — 교차 검증과 스태킹
+4. LG/pipeline/src/train.py — 학습
+5. LG/pipeline/src/inference.py — 저장된 모델 추론
 
-`pipeline/main.tfn.py`는 로컬 `tfn` 브랜치에만 있던 간소화 버전입니다 (원본: `main.py`).
+[당시 실행 환경과 명령](LG/pipeline/README.md)을 함께 참고하세요. train.sh에는 기존 model 디렉터리 삭제가 포함되어 있어 재학습 동작을 확인한 뒤 실행해야 합니다.
 
-### TC
-```
-TC/
-├── basline.ipynb              베이스라인
-├── Feature_Engineering.ipynb  피처 엔지니어링
-├── data/                      컬럼 설명 및 제출 양식
-└── submission/                제출물 10종
-```
+### POI 분류
 
-## 데이터
+POI/pipeline/config.py, data_loader.py, model.py, main.py에서 설정부터 학습까지 읽을 수 있습니다. run.sh는 Linux 환경의 readlink 명령을 사용합니다.
 
-원본 데이터는 용량 문제로 제외했습니다. 각 대회 페이지에서 내려받아 아래 위치에 두면 코드가 그대로 동작합니다.
+### 테이블 분류
 
-| 프로젝트 | 데이터 위치 | 대략 용량 |
-|---|---|---|
-| LG | `LG/pipeline/open/` | 32 MB |
-| POI | `POI/data/` | - |
-| TC | `TC/data/` | 13 MB |
+TC/basline.ipynb와 TC/Feature_Engineering.ipynb에 베이스라인과 피처 엔지니어링 과정이 있습니다. notebooks의 저장된 출력은 과거 실행 기록이며 이번 검토에서 다시 실행한 결과가 아닙니다.
 
-`cancer`(이미지 16.6GB), `SAMSUNG`(7.4GB) 대회는 코드 없이 데이터만 있어 아카이브에서 제외했습니다.
+## 재현 조건
+
+원본 데이터와 학습된 모델은 포함하지 않았습니다. 각 대회의 데이터와 당시의 의존성 환경을 별도로 준비해야 합니다. requirements의 일부 버전은 오래된 환경을 전제로 하므로 현재 Python에서 설치가 보장되지 않습니다.
+
+제출 CSV는 당시 산출물입니다. CSV 파일만으로 리더보드 점수나 순위를 입증할 수 없으며 이 저장소에서 확인되지 않은 성과를 기재하지 않습니다.
+
+## 검증 범위
+
+2026-11-30에 Python 파일의 구문과 파일 구성을 확인했습니다. 데이터가 필요한 전처리·학습·추론, GPU 실행과 노트북 전체 재실행은 수행하지 않았습니다.
