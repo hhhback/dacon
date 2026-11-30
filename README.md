@@ -18,18 +18,7 @@ DACON 대회에 참가하며 작성한 코드·노트북·제출 파일을 보�
 | wind-speed/ | 풍속 예측 (2023) | 스태킹 노트북 |
 | chatgpt-contest/ | 월간 데이콘 ChatGPT 활용 AI 경진대회 (2023) | 데이터 탐색 노트북 |
 
-## 프로젝트별 단독 저장소
-
-직접 구현한 주요 대회 코드는 단독 저장소로도 정리했습니다.
-
-| 저장소 | 대회 | 구분 |
-|---|---|---|
-| [lg-product-quality-prediction](https://github.com/hhhback/lg-product-quality-prediction) | LG 자율주행 센서 제품 품질 예측 | 직접 구현 (튜토리얼 노트북 1개 포함) |
-| [poi-multimodal-classification](https://github.com/hhhback/poi-multimodal-classification) | 관광지 이미지·텍스트 분류 | 직접 구현 (pretraining/은 공개 튜토리얼 실습) |
-| [lguplus-pinsage-recommendation](https://github.com/hhhback/lguplus-pinsage-recommendation) | LG U+ 콘텐츠 추천 | 직접 구현 (builder·layers·sampler는 DGL 예제 기반 수정) |
-| [bokchoy-growth-prediction](https://github.com/hhhback/bokchoy-growth-prediction) | 청경채 성장 예측 | 직접 구현 |
-| [article-rec-graph-embedding](https://github.com/hhhback/article-rec-graph-embedding) | 기사 추천 | 직접 구현 |
-| [hansol-llm-qa](https://github.com/hhhback/hansol-llm-qa) | 한솔데코 LLM | 직접 구현 (추론 베이스라인 1개는 대회 제공) |
+각 대회 폴더의 README.md에 파일별 내용과 **직접 구현 / 튜토리얼 기반 / 예제 기반 수정** 구분을 정리했습니다(LG/, POI/, LGUPLUS/, bokchoy/, article-rec/, hansol-llm/).
 
 ## 코드 읽기 순서
 
