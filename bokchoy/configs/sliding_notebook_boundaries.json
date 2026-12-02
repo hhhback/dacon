@@ -1,0 +1,6 @@
+{
+  "experiment": "sliding",
+  "window_scope": "fold",
+  "window_layout": "notebook",
+  "scaling_scope": "train"
+}
