@@ -1,0 +1,7 @@
+# Python >= 3.10. Original notebook did not pin dependency versions.
+numpy>=1.24,<3
+pandas>=2.0,<3
+scikit-learn>=1.2,<2
+joblib>=1.2,<2
+matplotlib>=3.7,<4
+seaborn>=0.12,<1
