@@ -1,0 +1,23 @@
+# Core Data Science & ML
+numpy>=1.22.0
+pandas>=1.4.0
+scipy>=1.8.0
+scikit-learn>=1.0.0
+
+# Gradient Boosting
+lightgbm>=3.3.0
+xgboost>=1.6.0
+catboost>=1.0.0
+
+# Deep Learning
+torch>=2.0.0
+torchvision>=0.15.0
+
+# NLP & Embeddings
+transformers>=4.28.0
+sentence-transformers>=2.2.0
+
+# Visualization & Progress
+matplotlib>=3.5.0
+seaborn>=0.11.0
+tqdm>=4.64.0
