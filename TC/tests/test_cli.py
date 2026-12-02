@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import contextlib
 import io
-import re
 import subprocess
 import sys
 import tempfile
@@ -20,6 +19,8 @@ from sklearn.linear_model import LinearRegression
 from sklearn.model_selection import KFold
 from sklearn.neighbors import KNeighborsRegressor
 from sklearn.preprocessing import StandardScaler
+
+from notebook_source import read_notebook_cells
 
 from src.artifacts import load_artifacts
 from src.data import read_csv
@@ -87,10 +88,7 @@ class CommandLineTests(unittest.TestCase):
                         "LGBMRegressor": LGBMRegressor,
                         "trange": lambda original_iterations: range(3),
                     }
-                    source = (ROOT / "source_reference" / "dacon_TC_actual_code.txt").read_text(encoding="utf-8")
-                    source = source.split("=== NOTEBOOK: baseline.ipynb ===", 1)[0]
-                    parts = re.split(r"# --- Cell (\d+) ---\n", source)
-                    cells = {int(parts[i]): parts[i + 1] for i in range(1, len(parts), 2)}
+                    cells = read_notebook_cells("Feature_Engineering.ipynb")
                     with contextlib.redirect_stdout(io.StringIO()), warnings.catch_warnings():
                         warnings.simplefilter("ignore", FutureWarning)
                         for number in (6, 8, 10, 12, 14, 16, 17, 21, 22, 24, 25, 26, 28):
