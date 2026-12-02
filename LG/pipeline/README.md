@@ -19,11 +19,13 @@
 
 당시 requirements.txt에는 lightgbm 3.3.2, xgboost 1.6.1, catboost 1.0.6 등이 지정되어 있습니다. 원본 데이터, 학습 모델과 호환되는 Python 환경을 별도로 준비해야 합니다.
 
-원래 스크립트가 사용하는 경로와 입력 파일을 확인한 뒤 아래 순서로 실행하는 구조입니다.
+경로는 모두 CLI 인자로 받습니다. `LG/pipeline` 디렉터리에서 아래 순서로 실행합니다.
 
-    python src/preprocess.py
-    python src/train.py
-    python src/inference.py
+    python src/preprocess.py --train-path ./open/train.csv --test-path ./open/test.csv --refine-dir ./refine
+    python src/train.py --refine-dir ./refine --model-dir ./model --mode train
+    python src/inference.py --model-dir ./model --submission-path ./open/sample_submission.csv --output-dir ./output
+
+최종 제출 파일은 `output/final/submission.csv`입니다.
 
 명령은 실제 데이터와 해당 의존성이 준비된 환경을 전제로 합니다. 현재 공개본에서 학습·추론의 재실행을 확인하지 않았습니다.
 
@@ -33,4 +35,4 @@ train.sh는 pyenv 환경을 활성화하고 기존 model 디렉터리를 삭제�
 
 ## 검증 결과
 
-2026-11-30에 Python 소스 구문과 파일 구성을 확인했습니다. 기존 제출 파일이나 노트북 출력을 현재 재현된 성능·리더보드 순위의 증빙으로 사용하지 않습니다.
+2026-11-30에 Python 소스 구문과 파일 구성을 확인했고, 2026-12-02 리팩토링(하드코딩 경로 제거·타입 힌트·도큐스트링) 후 `python3 -m py_compile`로 여섯 파일의 구문을 다시 확인했습니다. 기존 제출 파일이나 노트북 출력을 현재 재현된 성능·리더보드 순위의 증빙으로 사용하지 않습니다.

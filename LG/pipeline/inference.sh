@@ -6,5 +6,12 @@ HOMEDIR="`dirname "$script"`"
 
 source ${HOMEDIR}/pyenv/bin/activate
 
-python ${HOMEDIR}/src/preprocess.py
-python ${HOMEDIR}/src/inference.py
+python ${HOMEDIR}/src/preprocess.py \
+    --train-path ${HOMEDIR}/open/train.csv \
+    --test-path ${HOMEDIR}/open/test.csv \
+    --refine-dir ${HOMEDIR}/refine
+python ${HOMEDIR}/src/inference.py \
+    --refine-dir ${HOMEDIR}/refine \
+    --model-dir ${HOMEDIR}/model \
+    --submission-path ${HOMEDIR}/open/sample_submission.csv \
+    --output-dir ${HOMEDIR}/output

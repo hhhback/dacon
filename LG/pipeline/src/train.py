@@ -1,200 +1,217 @@
+"""Train the original clean/noise stacking models from explicit paths."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+from pathlib import Path
+from typing import Sequence
+
 import numpy as np
 import pandas as pd
-import os
-import argparse
-from tqdm import trange
-
-from sklearn.model_selection import train_test_split, KFold
-from sklearn.preprocessing import StandardScaler, MinMaxScaler, RobustScaler
-from sklearn.multioutput import MultiOutputRegressor
-from sklearn.ensemble import IsolationForest
-from sklearn.experimental import enable_hist_gradient_boosting
-from sklearn.linear_model import LinearRegression, Ridge, Lasso, ElasticNet
-from sklearn.linear_model import Lars, LassoLars, OrthogonalMatchingPursuit
-from sklearn.linear_model import (
-    BayesianRidge,
-    ARDRegression,
-    PassiveAggressiveRegressor,
-)
-from sklearn.feature_selection import VarianceThreshold
-from sklearn.linear_model import RANSACRegressor, TheilSenRegressor, HuberRegressor
-from sklearn.kernel_ridge import KernelRidge
-from sklearn.svm import SVR
-from sklearn.neighbors import KNeighborsRegressor
-from sklearn.tree import DecisionTreeRegressor, ExtraTreeRegressor
-from sklearn.ensemble import (
-    RandomForestRegressor,
-    ExtraTreesRegressor,
-    BaggingRegressor,
-)
-from sklearn.ensemble import (
-    AdaBoostRegressor,
-    GradientBoostingRegressor,
-    HistGradientBoostingRegressor,
-)
-from sklearn.neural_network import MLPRegressor
-from xgboost import XGBRegressor
-from lightgbm import LGBMRegressor
 from catboost import CatBoostRegressor
+from lightgbm import LGBMRegressor
+from sklearn.ensemble import BaggingRegressor, ExtraTreesRegressor, RandomForestRegressor
+from sklearn.model_selection import train_test_split
+from sklearn.multioutput import MultiOutputRegressor
+from sklearn.preprocessing import MinMaxScaler, StandardScaler
 
-from model import STACKING
-from utils import set_seeds
+if __package__:
+    from .model import STACKING, Regressor
+    from .utils import DEFAULT_SEED, set_seeds
+else:
+    from model import STACKING, Regressor
+    from utils import DEFAULT_SEED, set_seeds
 
-import warnings
-warnings.filterwarnings("ignore")
+LOGGER = logging.getLogger(__name__)
+TRAIN_MODELS = {
+    "noise": ("catboost",),
+    "clean": ("catboost", "lightgbm", "ets"),
+}
+EXPERIMENT_MODELS = ("bagging", "ets", "rf", "xgboost", "catboost", "lightgbm")
 
-current_dir = os.path.dirname(os.path.abspath(__file__))
-upper_dir = os.path.join(current_dir, os.pardir)
 
-seed = 1011
-set_seeds(seed)
+def build_models(
+    seed: int = DEFAULT_SEED, include_experiment: bool = False
+) -> dict[str, Regressor]:
+    """Construct only estimators used by the selected mode.
 
-lr = LinearRegression(n_jobs=-1)
-ridge = Ridge(random_state=seed)
-lasso = Lasso(random_state=seed)
-en = ElasticNet(random_state=seed)
-lar = Lars(random_state=seed)
-llar = LassoLars(random_state=seed)
-omp = OrthogonalMatchingPursuit()
-br = MultiOutputRegressor(BayesianRidge())
-ard = MultiOutputRegressor(ARDRegression())
-par = MultiOutputRegressor(PassiveAggressiveRegressor(random_state=seed))
-ransac = RANSACRegressor(random_state=seed)
-tr = MultiOutputRegressor(TheilSenRegressor(n_jobs=-1, random_state=seed))
-huber = MultiOutputRegressor(HuberRegressor())
-kr = KernelRidge()
-svm = MultiOutputRegressor(SVR())
-knn = KNeighborsRegressor(n_jobs=-1)
-dt = DecisionTreeRegressor(random_state=seed)
-et = ExtraTreeRegressor(random_state=seed)
-bagging = BaggingRegressor(n_jobs=-1, random_state=seed)
-ets = ExtraTreesRegressor(n_jobs=-1, random_state=seed)
-rf = RandomForestRegressor(n_jobs=-1, random_state=seed)
-ada = MultiOutputRegressor(AdaBoostRegressor(random_state=seed))
-gbr = MultiOutputRegressor(GradientBoostingRegressor(random_state=seed))
-hgbr = MultiOutputRegressor(HistGradientBoostingRegressor(random_state=seed))
-xgboost = XGBRegressor(tree_method="gpu_hist", gpu_id=0, n_jobs=-1, random_state=seed)
-lightgbm = MultiOutputRegressor(LGBMRegressor(n_jobs=-1, random_state=seed))
-catboost = MultiOutputRegressor(
-    CatBoostRegressor(task_type="GPU", devices="0", verbose=False, random_state=seed)
-)
-mlp = MLPRegressor(random_state=seed)
+    Args:
+        seed: Random seed passed to the original estimators.
+        include_experiment: Include the six candidates named in the original
+            commented-out base_ml list. XGBoost is imported only in this mode.
 
-def parser():
-    
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--scaler", default="standard", type=str)
-    parser.add_argument('--n_cv', type=int, default=10)
-    parser.add_argument("--mode", type=str, default="train", help="train or experiment")
+    Returns:
+        Named estimators with the original parameters, including GPU device 0.
+    """
+    models: dict[str, Regressor] = {
+        "catboost": MultiOutputRegressor(
+            CatBoostRegressor(
+                task_type="GPU", devices="0", verbose=False, random_state=seed
+            )
+        ),
+        "lightgbm": MultiOutputRegressor(
+            LGBMRegressor(n_jobs=-1, random_state=seed)
+        ),
+        "ets": ExtraTreesRegressor(n_jobs=-1, random_state=seed),
+    }
+    if include_experiment:
+        from xgboost import XGBRegressor
 
-    return parser.parse_args()
+        models.update(
+            bagging=BaggingRegressor(n_jobs=-1, random_state=seed),
+            rf=RandomForestRegressor(n_jobs=-1, random_state=seed),
+            xgboost=XGBRegressor(
+                tree_method="gpu_hist", gpu_id=0, n_jobs=-1, random_state=seed
+            ),
+        )
+    return models
 
-def make_datasets(datasets, scaler, mode, seed):
-    
+
+def parser(argv: Sequence[str] | None = None) -> argparse.Namespace:
+    """Parse training arguments without deriving paths from this module.
+
+    Args:
+        argv: Argument sequence; defaults to the process command line.
+
+    Returns:
+        Validated CLI arguments.
+    """
+    argument_parser = argparse.ArgumentParser(description=__doc__)
+    argument_parser.add_argument("--refine-dir", type=Path, required=True)
+    argument_parser.add_argument("--model-dir", type=Path, required=True)
+    argument_parser.add_argument(
+        "--scaler", choices=("standard", "minmax"), default="standard"
+    )
+    argument_parser.add_argument("--n-cv", "--n_cv", dest="n_cv", type=int, default=10)
+    argument_parser.add_argument(
+        "--mode", choices=("train", "experiment"), default="train"
+    )
+    argument_parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
+    args = argument_parser.parse_args(argv)
+    if args.n_cv < 2:
+        argument_parser.error("--n-cv must be at least 2.")
+    return args
+
+
+def make_datasets(
+    datasets: Sequence[pd.DataFrame],
+    scaler: StandardScaler | MinMaxScaler,
+    mode: str,
+    seed: int,
+) -> (
+    tuple[np.ndarray, np.ndarray, pd.DataFrame]
+    | tuple[np.ndarray, np.ndarray, pd.DataFrame, pd.DataFrame]
+):
+    """Apply the original holdout split, dummy encoding, and scaling.
+
+    Args:
+        datasets: Training features, training targets, and test features.
+        scaler: Scaler fitted on training features, before K-fold splitting.
+        mode: ``"test"`` creates a holdout; other values use the test features.
+        seed: Seed for the default 25 percent holdout split.
+
+    Returns:
+        Training features, test/holdout features, training targets, and, only
+        in test mode, holdout targets. Target values are never scaled.
+    """
     if mode == "test":
-        
         X_train, X_test, y_train, y_test = train_test_split(
-        datasets[0], datasets[1], random_state=seed
+            datasets[0], datasets[1], random_state=seed
+        )
+    else:
+        X_train, y_train, X_test = datasets[0], datasets[1], datasets[2]
+    X_train = pd.get_dummies(X_train, drop_first=True)
+    X_test = pd.get_dummies(X_test, drop_first=True)
+    X_train = scaler.fit_transform(X_train)
+    X_test = scaler.transform(X_test)
+    if mode == "test":
+        return X_train, X_test, y_train, y_test
+    return X_train, X_test, y_train
+
+
+def load_datasets(refine_dir: str | Path, variant: str) -> tuple[pd.DataFrame, ...]:
+    """Load the original raw pickle artifacts.
+
+    Args:
+        refine_dir: Root of the preprocessed artifacts.
+        variant: Feature variant, either clean or noise.
+
+    Returns:
+        Training features, training targets, and test features, in that order.
+    """
+    raw_dir = Path(refine_dir) / variant / "raw"
+    return tuple(
+        pd.read_pickle(raw_dir / name)
+        for name in ("X_train_df.pkl", "y_train_df.pkl", "X_test_df.pkl")
     )
 
-        X_train = pd.get_dummies(X_train, drop_first=True)
-        X_test = pd.get_dummies(X_test, drop_first=True)
 
-        X_train = scaler.fit_transform(X_train)
-        X_test = scaler.transform(X_test)
-        
-        return X_train, X_test, y_train, y_test
-    
-    else:
-        
-        X_train = datasets[0]
-        y_train = datasets[1]
-        X_test = datasets[2]
+def main(args: argparse.Namespace) -> None:
+    """Run training or model-selection experiments for both variants.
 
-        X_train = pd.get_dummies(X_train, drop_first=True)
-        X_test = pd.get_dummies(X_test, drop_first=True)
+    Args:
+        args: Arguments returned by parser().
 
-        X_train = scaler.fit_transform(X_train)
-        X_test = scaler.transform(X_test)
+    Note:
+        Final model composition remains fixed. Experiment results are logged
+        and do not silently change the final training recipe.
+    """
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    set_seeds(args.seed)
+    models = build_models(args.seed, include_experiment=args.mode == "experiment")
+    scaler = StandardScaler() if args.scaler == "standard" else MinMaxScaler()
+    for variant in ("noise", "clean"):
+        datasets = load_datasets(args.refine_dir, variant)
+        if args.mode == "experiment":
+            X_train, X_test, y_train, y_test = make_datasets(
+                datasets, scaler, "test", args.seed
+            )
+            estimators = [models[name] for name in EXPERIMENT_MODELS]
+            stacking = STACKING(
+                X_train, X_test, y_train, y_test, estimators,
+                len(estimators), args.seed, "test", n_folds=args.n_cv,
+            )
+            stacking.run_level0()
+            stacking.run_level1()
+            LOGGER.info("%s model scores: %s", variant, stacking.scores)
+            LOGGER.info(
+                "%s selected models: %s",
+                variant,
+                stacking.best_n_ml[:stacking.final_select_n].tolist(),
+            )
+            continue
 
-        return X_train, X_test, y_train
+        X_train, X_test, y_train = make_datasets(datasets, scaler, "real", args.seed)
+        names = TRAIN_MODELS[variant]
+        estimators = [models[name] for name in names]
+        output = Path(args.model_dir) / variant
+        output.mkdir(parents=True, exist_ok=True)
+        marker = output / ".training"
+        marker.write_text("Training has not completed.\n", encoding="utf-8")
+        stacking = STACKING(
+            X_train, X_test, y_train, None, estimators,
+            len(estimators), args.seed, "real", n_folds=args.n_cv,
+        )
+        stacking.run_level0(save_path=output / "level0")
+        prediction = stacking.run_level1(save=True, save_path=output / "level1")
 
-def main(args):
+        # Pair inference input with the scaler actually used for training.
+        np.save(output / "X_test_df.npy", X_test)
+        manifest = {
+            "model_names": list(names),
+            "n_folds": args.n_cv,
+            "seed": args.seed,
+            "scaler": args.scaler,
+            "target_columns": y_train.columns.tolist(),
+        }
+        (output / "manifest.json").write_text(
+            json.dumps(manifest, indent=2), encoding="utf-8"
+        )
+        marker.unlink()
+        LOGGER.info("%s prediction preview:\n%s", variant, prediction.round(3)[:5])
 
-    n_cv = args.n_cv
-    mode = args.mode
-    scaler = args.scaler
-
-    if scaler == "standard":
-        scaler = StandardScaler()
-    elif scaler == "minmax":
-        scaler = MinMaxScaler()
-
-    # base_ml = [bagging, ets, rf, xgboost, catboost, lightgbm]
-    total_datasets = [noise_datasets, clean_datasets]
-
-    for order, datasets in enumerate(total_datasets):
-
-        if mode == "experiment":
-
-            print("Experiment Start..")
-            X_train, X_test, y_train, y_test = make_datasets(datasets, scaler, "test", seed)
-            experiment_stacking = STACKING(X_train, X_test, y_train, y_test, base_ml, len(base_ml), seed, "test")
-            
-            experiment_stacking.run_level0()
-            _ = experiment_stacking.run_level1()
-            best_ml = experiment_stacking.best_n_ml[: experiment_stacking.final_select_n].tolist()
-            print(experiment_stacking.scores)
-            # For the noise dataset, it was best to use catboost,
-            # For the clean dataset, it was best to use catboost, lightgbm, and ets.
-
-        elif mode == "train":
-            
-            best_ml = [catboost, ]
-            level0_save_path = os.path.join(noise_model_path, "level0")
-            level1_save_path = os.path.join(noise_model_path, "level1")
-        
-            if order == 1:
-                best_ml = [catboost, lightgbm, ets,]
-                level0_save_path = os.path.join(clean_model_path, "level0")
-                level1_save_path = os.path.join(clean_model_path, "level1")
-
-            print("Inference Start..")
-            X_train, X_test, y_train = make_datasets(datasets, scaler, "real", seed)
-            inference_stacking = STACKING(X_train, X_test, y_train, "_", best_ml, len(best_ml), seed, "real")
-
-            inference_stacking.run_level0(save_path = level0_save_path)
-            prediction = inference_stacking.run_level1(save = True, save_path = level1_save_path)
-            result = prediction.round(3)
-            print(result)
-
-        else:
-            print("You must enter mode as inference or experiment.")
 
 if __name__ == "__main__":
-    
-    args = parser()
-
-    noise_X_train_df = pd.read_pickle(os.path.join(upper_dir, "refine/noise/raw", "X_train_df.pkl"))
-    noise_X_test_df = pd.read_pickle(os.path.join(upper_dir, "refine/noise/raw", "X_test_df.pkl"))
-    noise_y_train_df = pd.read_pickle(os.path.join(upper_dir, "refine/noise/raw", "y_train_df.pkl"))
-    noise_datasets = [noise_X_train_df, noise_y_train_df, noise_X_test_df,]
-
-    clean_X_train_df = pd.read_pickle(os.path.join(upper_dir, "refine/clean/raw", "X_train_df.pkl"))
-    clean_X_test_df = pd.read_pickle(os.path.join(upper_dir, "refine/clean/raw", "X_test_df.pkl"))
-    clean_y_train_df = pd.read_pickle(os.path.join(upper_dir, "refine/clean/raw", "y_train_df.pkl"))
-    clean_datasets = [clean_X_train_df, clean_y_train_df, clean_X_test_df, ]
-
-    noise_model_path = os.path.join(upper_dir, "model", "noise")
-    clean_model_path = os.path.join(upper_dir, "model", "clean")
-
-    os.makedirs(os.path.join(upper_dir, "model"), exist_ok=True) 
-    os.makedirs(noise_model_path, exist_ok=True) 
-    os.makedirs(clean_model_path, exist_ok=True)
-
-    os.makedirs(os.path.join(noise_model_path, "level0"), exist_ok=True)
-    os.makedirs(os.path.join(noise_model_path, "level1"), exist_ok=True)
-    os.makedirs(os.path.join(clean_model_path, "level0"), exist_ok=True)
-    os.makedirs(os.path.join(clean_model_path, "level1"), exist_ok=True)
-
-    main(args)
+    main(parser())
