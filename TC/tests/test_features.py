@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 import unittest
 import warnings
 from pathlib import Path
@@ -10,6 +9,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from pandas.testing import assert_frame_equal
+
+from notebook_source import read_notebook_cells
 
 from src.features import FeatureEngineer
 
@@ -28,10 +29,7 @@ def make_feature_frame(rows: int = 5) -> pd.DataFrame:
 
 def literal_notebook_features(frame: pd.DataFrame) -> pd.DataFrame:
     """Execute only the original, supplied feature cells as the test oracle."""
-    source_path = Path(__file__).resolve().parents[1] / "source_reference" / "dacon_TC_actual_code.txt"
-    source = source_path.read_text(encoding="utf-8").split("=== NOTEBOOK: baseline.ipynb ===", 1)[0]
-    blocks = re.split(r"# --- Cell (\d+) ---\n", source)
-    cells = {int(blocks[index]): blocks[index + 1] for index in range(1, len(blocks), 2)}
+    cells = read_notebook_cells("Feature_Engineering.ipynb")
     namespace = {"train": frame.copy(), "test": frame.copy()}
     for cell_index in (6, 8, 10, 12, 14, 16, 17):
         exec(compile(cells[cell_index], f"Feature_Engineering.ipynb:cell-{cell_index}", "exec"), namespace)

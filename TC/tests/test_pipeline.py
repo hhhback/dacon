@@ -21,6 +21,8 @@ from sklearn.model_selection import KFold
 from sklearn.neighbors import KNeighborsRegressor
 from sklearn.preprocessing import MinMaxScaler, StandardScaler
 
+from notebook_source import read_notebook_cells
+
 from src.artifacts import load_artifacts, save_artifacts
 from src.config import TrainingConfig
 from src.data import make_submission, read_csv
@@ -60,10 +62,7 @@ class PipelineParityTests(unittest.TestCase):
     def test_original_baseline_cells_match_complete_pipeline(self) -> None:
         # Execute only the supplied, reviewed computational cells. Unused GPU
         # definitions, EDA and path-based file IO are deliberately not executed.
-        source = (ROOT / "source_reference" / "dacon_TC_actual_code.txt").read_text(encoding="utf-8")
-        baseline = source.split("=== NOTEBOOK: baseline.ipynb ===", 1)[1]
-        parts = re.split(r"# --- Cell (\d+) ---\n", baseline)
-        cells = {int(parts[i]): parts[i + 1] for i in range(1, len(parts), 2)}
+        cells = read_notebook_cells("baseline.ipynb")
         namespace = {
             "train": self.train.copy(), "test": self.test.copy(),
             "np": np, "pd": pd, "seed": 811, "cv": 2,
