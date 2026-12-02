@@ -1,0 +1,38 @@
+{
+  "verification_date_local": "2026-12-03",
+  "release": "speaker_refactored_v2",
+  "test_command": "python -m unittest discover -s tests -v",
+  "total_tests": 77,
+  "passed_tests": 63,
+  "skipped_tests": 14,
+  "skipped_reasons": [
+    "PyTorch is not installed; offline model tests require torch."
+  ],
+  "python": "3.12.16",
+  "versions": {
+    "numpy": "2.3.5",
+    "pandas": "2.2.3",
+    "scikit-learn": "1.8.0"
+  },
+  "python_files_syntax_checked": 23,
+  "source_txt_byte_identical": true,
+  "source_sha256": "84066aa6f240c879597c2f2d04fdb85e8f5ab49a6ba61af3966a77745b6afc0e",
+  "ipynb_files_created_or_modified": false,
+  "verified": [
+    "Literal original text normalization and legacy row split",
+    "Dialogue-disjoint default group split and class coverage",
+    "Repeat preprocessing with same seed gives identical data/indices bytes",
+    "Integrity manifest and independently audited source-row correspondence",
+    "Strict CSV/JSON/ID handling including long utterances",
+    "Submission label decoding and ordered ID matching",
+    "Atomic staging rollback and exclusive CSV publication",
+    "Checkpoint schema and completion checks without importing model dependencies",
+    "CLI help and offline preprocessing"
+  ],
+  "not_verified": [
+    "Actual PyTorch/Transformers model execution",
+    "Real model checkpoint save/load roundtrip (test included but skipped)",
+    "Full competition-data training or score comparison",
+    "CUDA deterministic execution"
+  ]
+}
