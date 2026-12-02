@@ -20,6 +20,19 @@ DACON 대회에 참가하며 작성한 코드·노트북·제출 파일을 보�
 
 각 대회 폴더의 README.md에 파일별 내용과 **직접 구현 / 튜토리얼 기반 / 예제 기반 수정** 구분을 정리했습니다(LG/, POI/, LGUPLUS/, bokchoy/, article-rec/, hansol-llm/).
 
+2026-12-02에 Colab 경로를 걷어내고 노트북 로직을 실행 가능한 파이썬 모듈로 옮겼습니다. 원본 `.ipynb`는 그대로 두었습니다.
+
+| 폴더 | 추가된 실행 코드 |
+|---|---|
+| LG/pipeline/src/ | `preprocess.py`·`feature.py`·`model.py`·`train.py`·`inference.py`·`utils.py` (argparse CLI) |
+| hansol-llm/src/ | `embeddings.py`·`rag.py`·`augment.py`·`inference.py`·`question_clustering.py` 등 8개 모듈 |
+| article-rec/ | `train.py`·`inference.py` + `src/` 12개 모듈, `tests/` 6개 |
+| bokchoy/ | `train.py`·`inference.py` + `src/` 19개 모듈, `configs/` preset 8종, `tests/` 19개 |
+| TC/ | `train.py`·`evaluate.py`·`inference.py` + `src/` 11개 모듈, `tests/` 12개 |
+| speaker/ | `preprocess.py`·`train.py`·`inference.py` + `src/` 11개 모듈, `tests/` 8개 |
+| wind-speed/ | `train.py`·`inference.py`·`analyze.py` + `src/wind_speed/` 10개 모듈, `tests/` 2개 |
+| book-rec/ | `analyze.py` + `src/book_rec/` 4개 모듈, `tests/` 3개 (EDA 범위만 존재) |
+
 ## 코드 읽기 순서
 
 ### LG 제품 품질 예측
