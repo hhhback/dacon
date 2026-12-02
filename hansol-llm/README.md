@@ -16,3 +16,20 @@ DACON 한솔데코 LLM 대회 코드입니다. 2024년 도배 하자 질의응�
 ## 실행 조건
 
 Google Colab에서 작성했고 대부분 Google Drive 경로(`/content/drive/...`)를 전제로 합니다. 원본 데이터와 학습된 모델은 포함하지 않았습니다. API 키·토큰은 `<REDACTED>`로 바꿨습니다. 저장된 출력은 당시 실행 기록이며 이번 정리에서 다시 실행하지 않았습니다. 리더보드 점수·순위는 이 저장소에서 확인되지 않아 기재하지 않습니다.
+
+## 파이썬 모듈 (`src/`)
+
+위 노트북의 실제 코드를 Colab 경로 없이 실행할 수 있도록 새 모듈로 옮겼습니다. 원본 `.ipynb`는 그대로 두었습니다.
+
+| 파일 | 원본 노트북 |
+|---|---|
+| `src/common.py` | 공통 입력 검증·장치 선택·CSV 저장 |
+| `src/prompts.py` | 증강 프롬프트·RAG 프롬프트 원문 |
+| `src/embeddings.py` | no-fine-tuning-with-only-embedding-sims |
+| `src/rag.py` | no-fine-tuning-with-rag |
+| `src/augment.py` | llm_data_augmentation |
+| `src/inference.py` | llm_inference_baseline + 임베딩/RAG CLI |
+| `src/question_clustering.py` | 2025_question_clustering |
+| `src/experimental.py` | test (ViT·contrastive 실험) |
+
+사용법·보존한 설정·원본 대비 수정 사항은 `src/README.md`에 정리했고, 필요 패키지는 `requirements.txt`에 있습니다.
